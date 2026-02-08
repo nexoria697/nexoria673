@@ -187,6 +187,16 @@
             border-color: #ffd93d;
         }
 
+        .bulb.lit {
+            animation: blink 0.5s infinite;
+            background: #ffeb99;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
         .status-panel {
             background: white;
             border-radius: 10px;
@@ -257,6 +267,7 @@
             gap: 10px;
             margin-top: 20px;
             justify-content: center;
+            flex-wrap: wrap;
         }
 
         .btn {
@@ -303,6 +314,13 @@
             margin-bottom: 20px;
             color: #1971c2;
         }
+
+        .connection-line {
+            position: absolute;
+            height: 2px;
+            background: #ff0000;
+            pointer-events: none;
+        }
     </style>
 </head>
 <body>
@@ -310,4 +328,279 @@
         <h1>⚡ Elektronik Oyun - Devre Kurucu</h1>
 
         <div class="info-message">
-            💡 <strong>Nas*
+            💡 <strong>Nasıl Oynanır:</strong> Soldaki bileşenleri seçerek devre alanına ekleyin. Anahtarı açıp kapatarak lambayı yakın. Pil → Anahtar → Lamba → Ampul sırası ile bağlanmalıdır!
+        </div>
+
+        <div class="main-content">
+            <!-- Sol Panel - Bileşen Seçimi -->
+            <div class="panel">
+                <h2>🔧 Bileşenler</h2>
+                <div class="components">
+                    <button class="component-btn" onclick="addComponent('battery')">
+                        <span>🔋</span>
+                        Pil
+                    </button>
+                    <button class="component-btn" onclick="addComponent('lamp')">
+                        <span>💡</span>
+                        Lamba
+                    </button>
+                    <button class="component-btn" onclick="addComponent('switch')">
+                        <span>🔘</span>
+                        Anahtar
+                    </button>
+                    <button class="component-btn" onclick="addComponent('wire')">
+                        <span>📍</span>
+                        Kablo
+                    </button>
+                    <button class="component-btn" onclick="addComponent('bulb')">
+                        <span>💫</span>
+                        Ampul
+                    </button>
+                </div>
+
+                <h3 style="color: #333; margin-top: 20px; margin-bottom: 10px;">Eklenen Bileşenler:</h3>
+                <div class="component-list" id="componentList"></div>
+
+                <div class="controls">
+                    <button class="btn" onclick="checkCircuit()">✓ Kontrol Et</button>
+                    <button class="btn danger" onclick="clearAll()">🗑️ Temizle</button>
+                </div>
+            </div>
+
+            <!-- Sağ Panel - Devre Alanı -->
+            <div class="panel">
+                <h2>🎯 Devre Alanı</h2>
+                <div class="circuit-area" id="circuitArea"></div>
+            </div>
+        </div>
+
+        <!-- Durum Paneli -->
+        <div class="status-panel">
+            <h2>📊 Durum Bilgisi</h2>
+            <div class="status-item">
+                <span class="label">Toplam Bileşen:</span>
+                <span class="value" id="totalComponents">0</span>
+            </div>
+            <div class="status-item">
+                <span class="label">Devre Durumu:</span>
+                <span class="value" id="circuitStatus">Tamamlanmadı ❌</span>
+            </div>
+            <div class="status-item">
+                <span class="label">Anahtar Durumu:</span>
+                <span class="value" id="switchStatus">Kapalı 🔴</span>
+            </div>
+            <div class="status-item">
+                <span class="label">Ampul Durumu:</span>
+                <span class="value" id="bulbStatus">Söndü 🔴</span>
+            </div>
+            <div class="status-item">
+                <span class="label">Mesaj:</span>
+                <span class="value" id="message">Bileşenleri ekleyerek başlayın...</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Bileşen verileri
+        let components = [];
+        let componentId = 0;
+        let switchOn = false;
+        let circuitComplete = false;
+
+        const componentNames = {
+            battery: '🔋 Pil',
+            lamp: '💡 Lamba',
+            switch: '🔘 Anahtar',
+            wire: '📍 Kablo',
+            bulb: '💫 Ampul'
+        };
+
+        // Bileşen ekleme
+        function addComponent(type) {
+            const id = componentId++;
+            components.push({
+                id: id,
+                type: type,
+                name: componentNames[type]
+            });
+
+            updateUI();
+            updateMessage(`${componentNames[type]} eklendi!`);
+        }
+
+        // Bileşeni silme
+        function removeComponent(id) {
+            components = components.filter(c => c.id !== id);
+            switchOn = false;
+            circuitComplete = false;
+            updateUI();
+            updateMessage('Bileşen silindi!');
+        }
+
+        // Anahtarı aç/kapat
+        function toggleSwitch(id) {
+            switchOn = !switchOn;
+            updateUI();
+            
+            if (circuitComplete) {
+                if (switchOn) {
+                    updateMessage('✓ Devre tamamlandı! Ampul YANDI! 🔥');
+                } else {
+                    updateMessage('Devre kapalı. Anahtarı açın!');
+                }
+            }
+        }
+
+        // UI güncelleme
+        function updateUI() {
+            updateComponentList();
+            updateCircuitArea();
+            updateStatus();
+        }
+
+        // Bileşen listesini güncelle
+        function updateComponentList() {
+            const list = document.getElementById('componentList');
+            list.innerHTML = '';
+
+            if (components.length === 0) {
+                list.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">Henüz bileşen eklenmedi</div>';
+                return;
+            }
+
+            components.forEach(component => {
+                const div = document.createElement('div');
+                div.className = 'component-item';
+                div.innerHTML = `
+                    <span>${component.name}</span>
+                    <button onclick="removeComponent(${component.id})">Sil</button>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        // Devre alanını güncelle
+        function updateCircuitArea() {
+            const area = document.getElementById('circuitArea');
+            area.innerHTML = '';
+
+            if (components.length === 0) {
+                area.innerHTML = '<div style="text-align: center; color: #999; width: 100%; padding: 40px;">Bileşenleri ekleyerek devre kurun</div>';
+                return;
+            }
+
+            components.forEach((component, index) => {
+                const div = document.createElement('div');
+                div.className = `circuit-component ${component.type}`;
+                
+                if (component.type === 'switch') {
+                    div.innerHTML = `
+                        <span>🔘</span>
+                        <span>Anahtar</span>
+                        <button class="switch-toggle ${switchOn ? 'on' : ''}" onclick="toggleSwitch(${component.id})" title="Anahtarı aç/kapat"></button>
+                    `;
+                } else if (component.type === 'bulb') {
+                    const isLit = circuitComplete && switchOn;
+                    div.className += isLit ? ' lit' : '';
+                    div.innerHTML = `
+                        <span>${isLit ? '💡' : '💫'}</span>
+                        <span>${isLit ? 'YANDI!' : 'Ampul'}</span>
+                    `;
+                } else {
+                    div.innerHTML = `
+                        <span>${getComponentEmoji(component.type)}</span>
+                        <span>${getComponentLabel(component.type)}</span>
+                    `;
+                }
+                
+                area.appendChild(div);
+            });
+        }
+
+        // Bileşen emoji'si
+        function getComponentEmoji(type) {
+            const emojis = {
+                battery: '🔋',
+                lamp: '💡',
+                switch: '🔘',
+                wire: '📍',
+                bulb: '💫'
+            };
+            return emojis[type];
+        }
+
+        // Bileşen etiketi
+        function getComponentLabel(type) {
+            const labels = {
+                battery: 'Pil',
+                lamp: 'Lamba',
+                switch: 'Anahtar',
+                wire: 'Kablo',
+                bulb: 'Ampul'
+            };
+            return labels[type];
+        }
+
+        // Devre kontrolü
+        function checkCircuit() {
+            // Sıra kontrol: Pil → Anahtar → Lamba → Ampul
+            const order = components.map(c => c.type);
+            const correctOrder = ['battery', 'switch', 'lamp', 'wire', 'bulb'];
+            
+            // En az bu bileşenler olmalı
+            const hasAllComponents = ['battery', 'switch', 'lamp', 'bulb'].every(type => 
+                components.some(c => c.type === type)
+            );
+
+            if (!hasAllComponents) {
+                circuitComplete = false;
+                updateMessage('❌ Tüm bileşenler (Pil, Anahtar, Lamba, Ampul) gerekli!');
+            } else {
+                circuitComplete = true;
+                if (switchOn) {
+                    updateMessage('✓ Devre tamamlandı! Ampul YANDI! 🔥');
+                } else {
+                    updateMessage('✓ Devre tamamlandı! Anahtarı açın! 🔌');
+                }
+            }
+
+            updateUI();
+        }
+
+        // Mesaj güncelle
+        function updateMessage(msg) {
+            document.getElementById('message').textContent = msg;
+        }
+
+        // Durum güncelle
+        function updateStatus() {
+            document.getElementById('totalComponents').textContent = components.length;
+            
+            // Devre durumu
+            document.getElementById('circuitStatus').textContent = circuitComplete ? 'Tamamlandı ✅' : 'Tamamlanmadı ❌';
+            
+            // Anahtar durumu
+            document.getElementById('switchStatus').textContent = switchOn ? 'Açık 🟢' : 'Kapalı 🔴';
+            
+            // Ampul durumu
+            const bulbStatus = circuitComplete && switchOn ? 'Yandı 🔥' : 'Söndü 🔴';
+            document.getElementById('bulbStatus').textContent = bulbStatus;
+        }
+
+        // Tümünü temizle
+        function clearAll() {
+            if (confirm('Tüm bileşenleri silmek istediğinizden emin misiniz?')) {
+                components = [];
+                componentId = 0;
+                switchOn = false;
+                circuitComplete = false;
+                updateUI();
+                updateMessage('Tüm bileşenler temizlendi! Yeni bir devre kurun.');
+            }
+        }
+
+        // Başlangıç
+        updateUI();
+    </script>
+</body>
+</html>
